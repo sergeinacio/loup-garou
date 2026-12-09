@@ -12,76 +12,277 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-  :root{--bg:#14111f;--card:#211c33;--txt:#f3effc;--mut:#9d94b8;--a:#ff5c8a;--b:#5ce1e6;--ok:#7ee081}
+  :root{--bg:#14111f;--card:#211c33;--txt:#f3effc;--mut:#9d94b8;--a:#ff5c8a;--b:#5ce1e6;--ok:#7ee081;--y:#ffd166}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,sans-serif;
-    padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);min-height:100vh}
+    padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px);min-height:100vh}
   h1{font-size:26px;margin:4px 0 2px;text-align:center;letter-spacing:.5px}
   h1 span{display:inline-block;transform:scaleX(-1)}
+  h2{font-size:21px;margin:2px 0 14px;text-align:center}
   .sub{color:var(--mut);text-align:center;margin:0 0 18px;font-size:14px}
   .card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px;transition:opacity .2s}
   .card.off{opacity:.35;pointer-events:none}
   .step{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--a);color:#14111f;flex:none}
-  .card.two .num{background:var(--b)}
+  .two .num{background:var(--b)}
   .step b{font-size:17px}
   .hint{color:var(--mut);font-size:13px;margin:-6px 0 12px}
   button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px;color:var(--txt);background:#332b4d;width:100%}
   button:active{transform:scale(.97)}
   button:disabled{opacity:.35}
   .rec{background:var(--a);color:#14111f;font-size:18px;padding:18px}
-  .card.two .rec{background:var(--b)}
+  .two .rec{background:var(--b)}
   .rec.on{background:#ff3b30;color:#fff;animation:pulse 1s infinite}
   @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,59,48,.25)}}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
   .big{margin-top:10px;background:linear-gradient(90deg,var(--a),var(--b));color:#14111f;font-size:18px;padding:18px}
+  .go{background:var(--ok);color:#14111f;font-size:18px;padding:16px;margin-top:10px}
   .meta{color:var(--mut);font-size:12px;text-align:center;margin-top:8px;min-height:16px}
   canvas{width:100%;height:46px;display:block;margin-top:10px;border-radius:8px;background:#1a1629}
-  .reset{background:transparent;color:var(--mut);font-weight:500;margin-top:4px}
+  .link{background:transparent;color:var(--mut);font-weight:500;margin-top:4px}
+  .back{background:transparent;color:var(--mut);width:auto;padding:6px 0;font-weight:500;margin-bottom:4px}
   .err{color:#ff8a8a;text-align:center;font-size:14px;margin:8px 0}
+  .view{display:none}.view.show{display:block}
+  .mode{display:flex;align-items:center;gap:14px;text-align:left;padding:18px;margin-bottom:12px;background:var(--card)}
+  .mode .ic{font-size:34px}.mode small{display:block;color:var(--mut);font-weight:400;font-size:13px;margin-top:2px}
+  input{font:inherit;width:100%;padding:12px;border-radius:12px;border:0;background:#1a1629;color:var(--txt)}
+  .prow{display:flex;gap:8px;margin-bottom:8px}.prow button{width:52px;flex:none;padding:0}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{width:auto;flex:1;padding:10px;font-size:14px}
+  .chip.sel{background:var(--y);color:#14111f}
+  .phrase{background:#1a1629;border-radius:14px;padding:14px;margin-top:10px;text-align:center;font-size:18px;font-style:italic;min-height:24px}
+  .phrase:empty{display:none}
+  .who{font-size:28px;font-weight:800;text-align:center;margin:6px 0 2px}
+  .score{text-align:center;padding:8px 0}
+  .score .n{font-size:64px;font-weight:900;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
+  .score .c{font-size:20px;font-weight:700}
+  .board div{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #332b4d;font-size:17px}
+  .board div:last-child{border:0}
+  .board .pts{font-weight:800;color:var(--y)}
+  .board small{color:var(--mut);margin-left:6px}
+  .clip{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+  .clip .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .clip .t b{font-size:16px}.clip .t span{color:var(--y);font-weight:800}
+  .clip .p{color:var(--mut);font-size:13px;margin:2px 0 4px}
+  .clip .row3 button{padding:10px;font-size:14px}
+  .empty{color:var(--mut);text-align:center;margin-top:40px}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:var(--ok);color:#14111f;padding:10px 18px;border-radius:20px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
 </style>
 </head>
 <body>
-<h1>Reverse <span>Challenge</span></h1>
-<p class="sub">Say it · flip it · copy it · flip it back</p>
-
 <div id="err" class="err"></div>
 
-<div class="card one" id="c1">
-  <div class="step"><div class="num">1</div><b>Record a phrase</b></div>
-  <p class="hint">Say something short — a name, a few words.</p>
-  <button class="rec" id="rec1">● Record</button>
-  <canvas id="w1"></canvas>
-  <div class="row">
-    <button id="p1" disabled>▶ Normal</button>
-    <button id="p1r" disabled>◀ Reversed</button>
-  </div>
-  <div class="meta" id="m1"></div>
-</div>
+<!-- ================= HOME ================= -->
+<section class="view show" id="v-home">
+  <h1>Reverse <span>Challenge</span></h1>
+  <p class="sub">Say it · flip it · copy it · flip it back</p>
+  <button class="mode" data-go="simple"><span class="ic">🎙️</span><span>Simple mode<small>Just play around, no score</small></span></button>
+  <button class="mode" data-go="setup"><span class="ic">🎉</span><span>Party mode<small>2–6 players, take turns, get scored</small></span></button>
+  <button class="mode" data-go="saved"><span class="ic">⭐</span><span>Saved clips<small>Replay and share the best attempts</small></span></button>
+</section>
 
-<div class="card two off" id="c2">
-  <div class="step"><div class="num">2</div><b>Imitate the reversed sound</b></div>
-  <p class="hint">Listen to "Reversed" a few times, then try to say exactly that.</p>
-  <button class="rec" id="rec2">● Record attempt</button>
-  <canvas id="w2"></canvas>
-  <div class="row">
-    <button id="p2" disabled>▶ My attempt</button>
-    <button id="p1r2" disabled>◀ Target</button>
+<!-- ================= SIMPLE ================= -->
+<section class="view" id="v-simple">
+  <button class="back" data-go="home">‹ Menu</button>
+  <h2>Simple mode</h2>
+  <div class="card one" id="c1">
+    <div class="step"><div class="num">1</div><b>Record a phrase</b></div>
+    <p class="hint">Say something short — a name, a few words.</p>
+    <button class="rec" id="rec1">● Record</button>
+    <canvas id="w1"></canvas>
+    <div class="row">
+      <button id="p1" disabled>▶ Normal</button>
+      <button id="p1r" disabled>◀ Reversed</button>
+    </div>
+    <div class="meta" id="m1"></div>
   </div>
-  <button class="big" id="p2r" disabled>🔄 Flip it back!</button>
-  <div class="meta" id="m2"></div>
-</div>
+  <div class="card two off" id="c2">
+    <div class="step"><div class="num">2</div><b>Imitate the reversed sound</b></div>
+    <p class="hint">Listen to "Reversed" a few times, then try to say exactly that.</p>
+    <button class="rec" id="rec2">● Record attempt</button>
+    <canvas id="w2"></canvas>
+    <div class="row">
+      <button id="p2" disabled>▶ My attempt</button>
+      <button id="p1r2" disabled>◀ Target</button>
+    </div>
+    <button class="big" id="p2r" disabled>🔄 Flip it back!</button>
+    <div class="meta" id="m2"></div>
+  </div>
+  <button class="link" id="reset">↺ Start over</button>
+  <button class="link" id="retry" style="display:none">↻ New attempt (keep phrase)</button>
+</section>
 
-<button class="reset" id="reset">↺ Start over</button>
-<button class="reset" id="retry" style="display:none">↻ New attempt (keep phrase)</button>
+<!-- ================= PARTY SETUP ================= -->
+<section class="view" id="v-setup">
+  <button class="back" data-go="home">‹ Menu</button>
+  <h2>🎉 Party mode</h2>
+  <div class="card">
+    <div class="step"><b>Players</b></div>
+    <div id="plist"></div>
+    <button id="addp">+ Add player</button>
+  </div>
+  <div class="card">
+    <div class="step"><b>Rounds</b></div>
+    <p class="hint">In each round one player records a phrase and everyone else tries to copy it.</p>
+    <div class="chips" id="laps">
+      <button class="chip" data-v="1">Everyone leads once</button>
+      <button class="chip" data-v="2">Twice</button>
+    </div>
+  </div>
+  <button class="go" id="startParty">Start ▶</button>
+</section>
+
+<!-- ================= PARTY: LEADER ================= -->
+<section class="view" id="v-lead">
+  <button class="back" id="quit1">‹ Quit game</button>
+  <div class="meta" id="roundLbl"></div>
+  <div class="who" id="leadName"></div>
+  <p class="sub">picks a phrase and records it — don't let the others hear!</p>
+  <div class="card">
+    <div class="step"><b>🎲 Need an idea?</b></div>
+    <div class="chips" id="diff">
+      <button class="chip" data-v="easy">Easy</button>
+      <button class="chip" data-v="medium">Medium</button>
+      <button class="chip" data-v="hard">Hard</button>
+    </div>
+    <div class="phrase" id="phrase"></div>
+  </div>
+  <div class="card one">
+    <button class="rec" id="recL">● Record phrase</button>
+    <canvas id="wL"></canvas>
+    <div class="row">
+      <button id="pL" disabled>▶ Normal</button>
+      <button id="pLr" disabled>◀ Reversed</button>
+    </div>
+  </div>
+  <button class="go" id="leadDone" disabled>Done → pass the phone</button>
+</section>
+
+<!-- ================= PARTY: PLAYER ================= -->
+<section class="view" id="v-play">
+  <button class="back" id="quit2">‹ Quit game</button>
+  <div class="meta" id="roundLbl2"></div>
+  <div class="who" id="playName"></div>
+  <p class="sub" id="playSub"></p>
+  <div class="card two" id="playCard">
+    <div class="step"><div class="num">1</div><b>Learn the reversed sound</b></div>
+    <div class="row">
+      <button id="tgt">◀ Listen</button>
+      <button id="tgtSlow">🐢 Slow</button>
+    </div>
+    <div class="step" style="margin-top:16px"><div class="num">2</div><b>Say it like that</b></div>
+    <button class="rec" id="recP">● Record attempt</button>
+    <canvas id="wP"></canvas>
+    <button id="pP" disabled style="margin-top:10px">▶ Hear my attempt</button>
+    <button class="big" id="flipP" disabled>🔄 Flip it back & score!</button>
+  </div>
+  <div class="card" id="resCard" style="display:none">
+    <div class="score"><div class="n" id="scoreN">0</div><div class="c" id="scoreC"></div></div>
+    <div class="row">
+      <button id="againFlip">🔄 Replay</button>
+      <button id="origP">▶ Original</button>
+    </div>
+    <button id="saveP" style="margin-top:10px">⭐ Save this clip</button>
+    <button class="go" id="nextP">Next →</button>
+  </div>
+</section>
+
+<!-- ================= PARTY: RESULTS ================= -->
+<section class="view" id="v-res">
+  <h2 id="resTitle"></h2>
+  <div class="card board" id="board"></div>
+  <button class="go" id="resNext"></button>
+  <button class="link" id="resHome">Back to menu</button>
+</section>
+
+<!-- ================= SAVED ================= -->
+<section class="view" id="v-saved">
+  <button class="back" data-go="home">‹ Menu</button>
+  <h2>⭐ Saved clips</h2>
+  <div id="clips"></div>
+</section>
+
+<div class="toast" id="toast"></div>
 
 <script>
-const $ = id => document.getElementById(id);
-let ctx, stream, recorder, chunks = [], recording = null;
-const bufs = {orig:null, origRev:null, att:null, attRev:null};
-const urls = {};
-let player = new Audio(); player.playsInline = true;
+// Similarity score (0-100) between two mono recordings.
+// Low-order MFCCs + loudness contour, normalised per recording (so a different voice
+// matters less), compared with dynamic time warping (so a different speed matters less).
+const Score = (()=>{
+  const GOOD=0.45, BAD=2.0, TH=5, FLOOR_DB=30, K=4, EW=2;
+  function fft(re, im){
+    const n=re.length;
+    for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
+    for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);
+      for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const u=i+k,v=u+len/2;
+        const tr=re[v]*cr-im[v]*ci, ti=re[v]*ci+im[v]*cr;re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti;
+        const ncr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=ncr;}}}
+  }
+  function features(x, sr){
+    const N=1<<Math.round(Math.log2(sr*0.032)), hop=N>>1, B=26;
+    const mel=f=>2595*Math.log10(1+f/700), imel=m=>700*(10**(m/2595)-1);
+    const lo=mel(80), hi=mel(Math.min(7000,sr/2-100));
+    const edges=[];for(let i=0;i<B+2;i++)edges.push(imel(lo+(hi-lo)*i/(B+1))*N/sr);
+    const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+    const raw=[];let pmax=0;
+    const re=new Float64Array(N), im=new Float64Array(N);
+    for(let s=0;s+N<=x.length;s+=hop){
+      for(let i=0;i<N;i++){re[i]=x[s+i]*win[i];im[i]=0;}
+      fft(re,im);
+      const bands=new Float64Array(B);
+      for(let b=0;b<B;b++){const l=edges[b],c=edges[b+1],r=edges[b+2];let e=0;
+        for(let k=Math.floor(l);k<=Math.ceil(r)&&k<N/2;k++){const w=k<c?(k-l)/(c-l):(r-k)/(r-c);if(w>0)e+=w*(re[k]*re[k]+im[k]*im[k]);}
+        bands[b]=e;if(e>pmax)pmax=e;}
+      raw.push(bands);
+    }
+    const floor=pmax*10**(-FLOOR_DB/10)+1e-12, frames=[], energy=[];
+    for(const bd of raw){const m=new Float64Array(K+1);
+      for(let c=0;c<=K;c++){let v=0;for(let b=0;b<B;b++)v+=Math.log(bd[b]+floor)*Math.cos(Math.PI*c*(b+0.5)/B);m[c]=v;}
+      frames.push(m);energy.push(m[0]/B);}
+    let emax=-Infinity;for(const e of energy)if(e>emax)emax=e;
+    const keep=frames.filter((f,i)=>energy[i]>emax-TH);
+    const mean=new Float64Array(K+1),sd=new Float64Array(K+1);
+    keep.forEach(f=>f.forEach((v,c)=>mean[c]+=v/keep.length));
+    keep.forEach(f=>f.forEach((v,c)=>sd[c]+=(v-mean[c])**2/keep.length));
+    return keep.map(f=>{const o=new Float64Array(K+1);
+      for(let c=1;c<=K;c++)o[c-1]=(f[c]-mean[c])/Math.sqrt(sd[c]+1e-6);
+      o[K]=EW*(f[0]-mean[0])/Math.sqrt(sd[0]+1e-6);return o;});
+  }
+  function dtw(a,b){
+    const n=a.length,m=b.length,band=Math.max(Math.abs(n-m)+2,Math.ceil(Math.max(n,m)*0.35));
+    const d=(i,j)=>{let s=0;for(let c=0;c<a[i].length;c++){const t=a[i][c]-b[j][c];s+=t*t;}return Math.sqrt(s);};
+    let prev=new Float64Array(m+1).fill(Infinity), prevL=new Float64Array(m+1);prev[0]=0;
+    for(let i=1;i<=n;i++){const cur=new Float64Array(m+1).fill(Infinity),curL=new Float64Array(m+1);
+      const jc=Math.round(i*m/n);
+      for(let j=Math.max(1,jc-band);j<=Math.min(m,jc+band);j++){
+        let best=prev[j-1],L=prevL[j-1];
+        if(prev[j]<best){best=prev[j];L=prevL[j];} if(cur[j-1]<best){best=cur[j-1];L=curL[j-1];}
+        cur[j]=best+d(i-1,j-1);curL[j]=L+1;}
+      prev=cur;prevL=curL;}
+    return prev[m]/prevL[m];
+  }
+  function similarity(x, y, sr){
+    const a=features(x,sr), b=features(y,sr);
+    if(a.length<4||b.length<4) return {score:0,dist:99};
+    const dist=dtw(a,b);
+    const ratio=Math.max(a.length,b.length)/Math.min(a.length,b.length);
+    let s=100*(1-(dist-GOOD)/(BAD-GOOD));
+    s-=Math.max(0,ratio-1.8)*30;
+    return {score:Math.round(Math.max(0,Math.min(100,s))),dist};
+  }
+  return {similarity};
+})();
 
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const $$ = s => document.querySelectorAll(s);
+let ctx, stream, recorder, chunks = [], recBusy = null;
+let player = new Audio();
+
+/* ---------- audio helpers ---------- */
 function ensureCtx(){
   if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)();
   if(ctx.state==='suspended') ctx.resume();
@@ -92,8 +293,8 @@ async function getStream(){
   return stream;
 }
 function pickMime(){
-  const c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'];
-  for(const m of c) if(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+  for(const m of ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'])
+    if(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
   return '';
 }
 function reverseBuf(b){
@@ -102,8 +303,7 @@ function reverseBuf(b){
     for(let i=0,n=s.length;i<n;i++) d[i]=s[n-1-i]; }
   return r;
 }
-// trim leading/trailing silence so reversal lines up nicely
-function trim(b){
+function trim(b){ // cut silence at both ends so the reversal lines up
   const d=b.getChannelData(0), th=0.02; let s=0,e=d.length-1;
   while(s<e && Math.abs(d[s])<th) s++;
   while(e>s && Math.abs(d[e])<th) e--;
@@ -113,74 +313,267 @@ function trim(b){
   for(let c=0;c<b.numberOfChannels;c++) out.getChannelData(c).set(b.getChannelData(c).subarray(s,e+1));
   return out;
 }
-// WAV via <audio> so it plays even with the iPhone silent switch on
-function toWavUrl(b){
-  const ch=b.getChannelData(0), n=ch.length, sr=b.sampleRate;
-  const buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+function wavBytes(samples, sr){
+  const n=samples.length, buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
   const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);
   v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);
   v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++){let s=Math.max(-1,Math.min(1,ch[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
-  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+  for(let i=0;i<n;i++){let s=Math.max(-1,Math.min(1,samples[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
+  return buf;
 }
-function setBuf(key,b){ if(urls[key]) URL.revokeObjectURL(urls[key]); bufs[key]=b; urls[key]=b?toWavUrl(b):null; }
-function play(key){
-  if(!urls[key]) return;
-  player.pause(); player = new Audio(urls[key]); player.playsInline = true; player.play().catch(e=>showErr(e.message));
+// Each clip keeps its buffer + a WAV url. WAV through <audio> plays even with the silent switch on.
+function clipOf(b){ return b ? {buf:b, url:URL.createObjectURL(new Blob([wavBytes(b.getChannelData(0),b.sampleRate)],{type:'audio/wav'}))} : null; }
+function freeClip(c){ if(c && c.url) URL.revokeObjectURL(c.url); }
+function playUrl(url, rate=1){
+  if(!url) return;
+  player.pause(); player = new Audio(url); player.playsInline = true;
+  player.preservesPitch = player.webkitPreservesPitch = true;
+  player.playbackRate = rate;
+  player.play().catch(e=>showErr(e.message));
 }
-function draw(canvas,b){
+function draw(canvas,b,color){
   const dpr=devicePixelRatio||1, W=canvas.width=canvas.clientWidth*dpr, H=canvas.height=canvas.clientHeight*dpr;
   const g=canvas.getContext('2d'); g.clearRect(0,0,W,H); if(!b) return;
   const d=b.getChannelData(0), step=Math.max(1,Math.floor(d.length/W));
-  g.fillStyle=canvas.id==='w1'?'#ff5c8a':'#5ce1e6';
+  g.fillStyle=color||'#ff5c8a';
   for(let x=0;x<W;x++){let m=0;for(let i=x*step;i<(x+1)*step&&i<d.length;i++)m=Math.max(m,Math.abs(d[i]));
     const h=Math.max(1,m*H*0.95); g.fillRect(x,(H-h)/2,1,h);}
 }
 function showErr(m){ $('err').textContent=m||''; }
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1600); }
 
-async function toggleRec(which){
+// Tap once to record, tap again to stop. onDone(trimmedBuffer)
+async function toggleRec(btn, labelAfter, onDone){
   showErr(''); ensureCtx(); player.pause();
-  const btn=$(which===1?'rec1':'rec2');
-  if(recording===which){ recorder.stop(); return; }
-  if(recording) return;
-  try{ await getStream(); }catch(e){ showErr('Microphone access denied. Allow it in Safari settings (aA → Website Settings → Microphone).'); return; }
+  if(recBusy===btn){ recorder.stop(); return; }
+  if(recBusy) return;
+  try{ await getStream(); }catch(e){ showErr('Microphone access denied. Allow it in Safari: aA → Website Settings → Microphone.'); return; }
   const mime=pickMime(); chunks=[];
   recorder = new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
   recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   recorder.onstop=async()=>{
-    recording=null; btn.classList.remove('on'); btn.textContent=which===1?'● Re-record':'● Re-record attempt';
+    recBusy=null; btn.classList.remove('on'); btn.textContent=labelAfter;
     try{
       const ab=await new Blob(chunks,{type:recorder.mimeType||mime}).arrayBuffer();
       const raw=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej); if(p&&p.catch)p.catch(rej);});
-      const b=trim(raw);
-      if(which===1){ setBuf('orig',b); setBuf('origRev',reverseBuf(b)); draw($('w1'),b); setBuf('att',null); setBuf('attRev',null); draw($('w2'),null); }
-      else { setBuf('att',b); setBuf('attRev',reverseBuf(b)); draw($('w2'),b); }
-      $(which===1?'m1':'m2').textContent=b.duration.toFixed(1)+' s';
-      update();
-      if(which===1) play('origRev'); else play('attRev');
+      onDone(trim(raw));
     }catch(e){ showErr('Could not process the recording — try again.'); }
   };
-  recorder.start(); recording=which; btn.classList.add('on'); btn.textContent='■ Stop';
+  recorder.start(); recBusy=btn; btn.classList.add('on'); btn.textContent='■ Stop';
 }
-function update(){
-  const o=!!bufs.orig, a=!!bufs.att;
-  $('p1').disabled=$('p1r').disabled=!o; $('p1r2').disabled=!o;
+function stopAnyRec(){ if(recBusy){ recorder.onstop=null; try{recorder.stop()}catch(e){} recBusy.classList.remove('on'); recBusy=null; } }
+
+/* ---------- navigation ---------- */
+function show(v){ stopAnyRec(); player.pause(); showErr(''); $$('.view').forEach(x=>x.classList.toggle('show',x.id==='v-'+v)); scrollTo(0,0);
+  if(v==='saved') renderSaved(); if(v==='setup') renderPlayers(); }
+$$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+
+/* =================== SIMPLE MODE =================== */
+const S={orig:null, origRev:null, att:null, attRev:null};
+function sSet(k,b){ freeClip(S[k]); S[k]=clipOf(b); }
+function sUpdate(){
+  const o=!!S.orig, a=!!S.att;
+  $('p1').disabled=$('p1r').disabled=$('p1r2').disabled=!o;
   $('c2').classList.toggle('off',!o);
   $('p2').disabled=$('p2r').disabled=!a;
   $('retry').style.display=a?'block':'none';
   if(!a) $('rec2').textContent='● Record attempt';
   if(!o) $('rec1').textContent='● Record';
 }
-$('rec1').onclick=()=>toggleRec(1);
-$('rec2').onclick=()=>toggleRec(2);
-$('p1').onclick=()=>play('orig');
-$('p1r').onclick=()=>play('origRev');
-$('p1r2').onclick=()=>play('origRev');
-$('p2').onclick=()=>play('att');
-$('p2r').onclick=()=>play('attRev');
-$('retry').onclick=()=>{ setBuf('att',null); setBuf('attRev',null); draw($('w2'),null); $('m2').textContent=''; update(); };
-$('reset').onclick=()=>{ for(const k in bufs) setBuf(k,null); draw($('w1'),null); draw($('w2'),null); $('m1').textContent=$('m2').textContent=''; update(); };
+$('rec1').onclick=()=>toggleRec($('rec1'),'● Re-record',b=>{
+  sSet('orig',b); sSet('origRev',reverseBuf(b)); draw($('w1'),b,'#ff5c8a');
+  sSet('att',null); sSet('attRev',null); draw($('w2'),null); $('m2').textContent='';
+  $('m1').textContent=b.duration.toFixed(1)+' s'; sUpdate(); playUrl(S.origRev.url);
+});
+$('rec2').onclick=()=>toggleRec($('rec2'),'● Re-record attempt',b=>{
+  sSet('att',b); sSet('attRev',reverseBuf(b)); draw($('w2'),b,'#5ce1e6');
+  $('m2').textContent=b.duration.toFixed(1)+' s'; sUpdate(); playUrl(S.attRev.url);
+});
+$('p1').onclick=()=>playUrl(S.orig&&S.orig.url);
+$('p1r').onclick=$('p1r2').onclick=()=>playUrl(S.origRev&&S.origRev.url);
+$('p2').onclick=()=>playUrl(S.att&&S.att.url);
+$('p2r').onclick=()=>playUrl(S.attRev&&S.attRev.url);
+$('retry').onclick=()=>{ sSet('att',null); sSet('attRev',null); draw($('w2'),null); $('m2').textContent=''; sUpdate(); };
+$('reset').onclick=()=>{ for(const k in S) sSet(k,null); draw($('w1'),null); draw($('w2'),null); $('m1').textContent=$('m2').textContent=''; sUpdate(); };
+
+/* =================== PHRASES =================== */
+const PHRASES={
+  easy:["Bonjour","Merci beaucoup","Pizza","Banane","Chocolat","Au revoir","Bonne nuit","Coucou","Super","Papa","Maman","Ça va","Bravo","Fromage","Spaghetti","Abracadabra","Hello","Allez","Bisous","Le chat"],
+  medium:["J'aime les frites","Le chat dort sur le canapé","Il fait beau aujourd'hui","Où sont mes clés ?","Passe-moi le sel","Je suis un loup-garou","On mange quoi ce soir ?","Joyeux anniversaire","C'est pas moi, c'est lui","Le train part à midi","Je voudrais un croissant","Une glace à la vanille","Mon chien s'appelle Rex","Il pleut des cordes","Bon appétit tout le monde"],
+  hard:["Les chaussettes de l'archiduchesse sont-elles sèches ?","Un chasseur sachant chasser sans son chien","Si six scies scient six cyprès","Ton thé t'a-t-il ôté ta toux ?","Je veux et j'exige d'exquises excuses","Trois tortues trottaient sur un trottoir très étroit","Panier, piano, panier, piano","Pruneau cuit, pruneau cru","Seize chaises sèchent","Didon dîna, dit-on, du dos d'un dodu dindon"]
+};
+let diff='easy', lastPhrase='';
+function newPhrase(){
+  const l=PHRASES[diff]; let p; do{ p=l[Math.floor(Math.random()*l.length)]; }while(l.length>1 && p===lastPhrase);
+  lastPhrase=p; $('phrase').textContent='« '+p+' »';
+}
+$$('#diff .chip').forEach(c=>c.onclick=()=>{ diff=c.dataset.v; $$('#diff .chip').forEach(x=>x.classList.toggle('sel',x===c)); newPhrase(); });
+
+/* =================== PARTY MODE =================== */
+let players=[], laps=1;
+try{ const s=JSON.parse(localStorage.getItem('rc-setup')||'{}'); players=s.players||[]; laps=s.laps||1; }catch(e){}
+if(players.length<2) players=['Player 1','Player 2'];
+function saveSetup(){ try{ localStorage.setItem('rc-setup',JSON.stringify({players,laps})); }catch(e){} }
+function renderPlayers(){
+  const box=$('plist'); box.innerHTML='';
+  players.forEach((n,i)=>{
+    const r=document.createElement('div'); r.className='prow';
+    const inp=document.createElement('input'); inp.value=n; inp.placeholder='Name'; inp.maxLength=14;
+    inp.oninput=()=>{ players[i]=inp.value; saveSetup(); };
+    const del=document.createElement('button'); del.textContent='✕'; del.disabled=players.length<=2;
+    del.onclick=()=>{ players.splice(i,1); saveSetup(); renderPlayers(); };
+    r.append(inp,del); box.append(r);
+  });
+  $('addp').disabled=players.length>=6;
+  $$('#laps .chip').forEach(c=>c.classList.toggle('sel',+c.dataset.v===laps));
+}
+$('addp').onclick=()=>{ players.push('Player '+(players.length+1)); saveSetup(); renderPlayers(); const ins=$$('#plist input'); ins[ins.length-1].select(); };
+$$('#laps .chip').forEach(c=>c.onclick=()=>{ laps=+c.dataset.v; saveSetup(); renderPlayers(); });
+
+// game state
+let G=null;
+$('startParty').onclick=()=>{
+  const names=players.map((n,i)=>(n||'').trim()||('Player '+(i+1)));
+  G={names, total:names.map(()=>0), round:0, rounds:names.length*laps, leader:0,
+     orig:null, origRev:null, phrase:'', queue:[], cur:-1, att:null, attRev:null, roundScores:{}};
+  ensureCtx(); startRound();
+};
+function quit(){ if(confirm('Quit this game?')) { cleanRound(); G=null; show('home'); } }
+$('quit1').onclick=$('quit2').onclick=quit;
+function cleanRound(){ if(!G) return; ['orig','origRev','att','attRev'].forEach(k=>{freeClip(G[k]);G[k]=null;}); }
+
+function startRound(){
+  cleanRound();
+  G.leader=G.round%G.names.length; G.roundScores={}; G.phrase='';
+  $('roundLbl').textContent='Round '+(G.round+1)+' of '+G.rounds;
+  $('leadName').textContent='🎤 '+G.names[G.leader];
+  $('phrase').textContent=''; $$('#diff .chip').forEach(x=>x.classList.remove('sel'));
+  $('recL').textContent='● Record phrase'; draw($('wL'),null);
+  $('pL').disabled=$('pLr').disabled=$('leadDone').disabled=true;
+  show('lead');
+}
+$('recL').onclick=()=>toggleRec($('recL'),'● Re-record',b=>{
+  freeClip(G.orig); freeClip(G.origRev); G.orig=clipOf(b); G.origRev=clipOf(reverseBuf(b));
+  G.phrase=$('phrase').textContent.replace(/[«»]/g,'').trim();
+  draw($('wL'),b,'#ff5c8a'); $('pL').disabled=$('pLr').disabled=$('leadDone').disabled=false;
+});
+$('pL').onclick=()=>playUrl(G.orig.url);
+$('pLr').onclick=()=>playUrl(G.origRev.url);
+$('leadDone').onclick=()=>{
+  G.queue=[]; for(let k=1;k<G.names.length;k++) G.queue.push((G.leader+k)%G.names.length);
+  nextPlayer();
+};
+function nextPlayer(){
+  freeClip(G.att); freeClip(G.attRev); G.att=G.attRev=null;
+  if(!G.queue.length){ showResults(); return; }
+  G.cur=G.queue.shift();
+  $('roundLbl2').textContent='Round '+(G.round+1)+' of '+G.rounds;
+  $('playName').textContent=G.names[G.cur];
+  $('playSub').textContent='copy '+G.names[G.leader]+'\'s reversed phrase';
+  $('playCard').style.display=''; $('resCard').style.display='none';
+  $('recP').textContent='● Record attempt'; draw($('wP'),null);
+  $('pP').disabled=$('flipP').disabled=true;
+  show('play');
+}
+$('tgt').onclick=()=>playUrl(G.origRev.url,1);
+$('tgtSlow').onclick=()=>playUrl(G.origRev.url,0.75);
+$('recP').onclick=()=>toggleRec($('recP'),'● Re-record',b=>{
+  freeClip(G.att); freeClip(G.attRev); G.att=clipOf(b); G.attRev=clipOf(reverseBuf(b));
+  draw($('wP'),b,'#5ce1e6'); $('pP').disabled=$('flipP').disabled=false;
+});
+$('pP').onclick=()=>playUrl(G.att.url);
+function comment(s){
+  return s>=85?'🔥 Perfect!':s>=70?'👏 Great job!':s>=50?'🙂 Not bad!':s>=30?'😅 Hmm… almost?':'🙈 What was that?';
+}
+$('flipP').onclick=()=>{
+  const {score}=Score.similarity(G.orig.buf.getChannelData(0), G.attRev.buf.getChannelData(0), G.orig.buf.sampleRate);
+  G.roundScores[G.cur]=score; G.total[G.cur]+=score; G.lastScore=score;
+  $('playCard').style.display='none'; $('resCard').style.display='';
+  $('saveP').disabled=false; $('saveP').textContent='⭐ Save this clip';
+  $('nextP').textContent=G.queue.length?'Next: '+G.names[G.queue[0]]+' →':'See results →';
+  $('scoreC').textContent='';
+  playUrl(G.attRev.url);
+  // count up while it plays
+  const n=$('scoreN'), dur=Math.max(900, G.attRev.buf.duration*1000), t0=performance.now();
+  (function tick(t){ const p=Math.min(1,(t-t0)/dur); n.textContent=Math.round(score*p);
+    if(p<1) requestAnimationFrame(tick); else $('scoreC').textContent=comment(score); })(t0);
+};
+$('againFlip').onclick=()=>playUrl(G.attRev.url);
+$('origP').onclick=()=>playUrl(G.orig.url);
+$('saveP').onclick=async()=>{
+  $('saveP').disabled=true;
+  await saveClip({player:G.names[G.cur], leader:G.names[G.leader], phrase:G.phrase, score:G.lastScore,
+    orig:G.orig.buf, flipped:G.attRev.buf});
+  $('saveP').textContent='✓ Saved'; toast('Saved ⭐');
+};
+$('nextP').onclick=nextPlayer;
+
+function showResults(){
+  G.round++;
+  const last=G.round>=G.rounds;
+  const order=G.names.map((n,i)=>i).sort((a,b)=>G.total[b]-G.total[a]);
+  const medal=['🥇','🥈','🥉'];
+  $('resTitle').textContent=last?'🏆 Final results':'Round '+G.round+' results';
+  $('board').innerHTML=order.map((i,r)=>{
+    const rs=G.roundScores[i]; const extra=last?'':(rs!==undefined?'<small>+'+rs+'</small>':'<small>🎤</small>');
+    return '<div><span>'+(medal[r]||'&nbsp;&nbsp;'+(r+1)+'.')+' '+esc(G.names[i])+extra+'</span><span class="pts">'+G.total[i]+'</span></div>';
+  }).join('');
+  $('resNext').textContent=last?'Play again':'Next round: '+G.names[G.round%G.names.length]+' leads →';
+  $('resNext').onclick=last?()=>{ cleanRound(); show('setup'); }:startRound;
+  show('res');
+}
+$('resHome').onclick=()=>{ if(G && G.round<G.rounds && !confirm('Leave this game?')) return; cleanRound(); G=null; show('home'); };
+function esc(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* =================== SAVED CLIPS (IndexedDB) =================== */
+function db(){ return new Promise((res,rej)=>{ const r=indexedDB.open('reverse-challenge',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id',autoIncrement:true});
+  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function tx(mode, fn){ const d=await db(); return new Promise((res,rej)=>{ const t=d.transaction('clips',mode); const r=fn(t.objectStore('clips'));
+  t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error); }); }
+async function saveClip(c){
+  try{
+    await tx('readwrite',s=>s.add({date:Date.now(),player:c.player,leader:c.leader,phrase:c.phrase,score:c.score,sr:c.orig.sampleRate,
+      orig:c.orig.getChannelData(0).slice(), flipped:c.flipped.getChannelData(0).slice()}));
+  }catch(e){ showErr('Could not save the clip.'); }
+}
+let savedUrls=[];
+async function renderSaved(){
+  savedUrls.forEach(u=>URL.revokeObjectURL(u)); savedUrls=[];
+  const box=$('clips'); box.innerHTML='';
+  let list=[]; try{ list=await tx('readonly',s=>s.getAll()); }catch(e){}
+  if(!list || !list.length){ box.innerHTML='<p class="empty">No saved clips yet.<br>In Party mode, tap ⭐ Save after a funny or great attempt.</p>'; return; }
+  list.sort((a,b)=>b.date-a.date).forEach(c=>{
+    const u=a=>{const x=URL.createObjectURL(new Blob([wavBytes(a,c.sr)],{type:'audio/wav'}));savedUrls.push(x);return x;};
+    const uo=u(c.orig), uf=u(c.flipped);
+    const el=document.createElement('div'); el.className='clip';
+    el.innerHTML='<div class="t"><b>'+esc(c.player)+'</b><span>'+c.score+'</span></div>'+
+      '<div class="p">'+(c.phrase?'« '+esc(c.phrase)+' » · ':'')+'phrase by '+esc(c.leader||'?')+' · '+new Date(c.date).toLocaleDateString()+'</div>'+
+      '<div class="row3"><button>▶ Original</button><button>🔄 Attempt</button><button>📤 Share</button></div>'+
+      '<button class="link" style="padding:8px 0 0;font-size:13px">Delete</button>';
+    const [bo,bf,bs,bd]=el.querySelectorAll('button');
+    bo.onclick=()=>playUrl(uo); bf.onclick=()=>playUrl(uf);
+    bs.onclick=()=>shareClip(c);
+    bd.onclick=async()=>{ if(confirm('Delete this clip?')){ await tx('readwrite',s=>s.delete(c.id)); renderSaved(); } };
+    box.append(el);
+  });
+}
+async function shareClip(c){
+  // one file: original, short beep, then the flipped-back attempt
+  const sr=c.sr, gap=Math.floor(sr*0.35), beep=Math.floor(sr*0.15);
+  const out=new Float32Array(c.orig.length+gap*2+beep+c.flipped.length);
+  out.set(c.orig,0); let o=c.orig.length+gap;
+  for(let i=0;i<beep;i++) out[o+i]=0.25*Math.sin(2*Math.PI*880*i/sr)*Math.sin(Math.PI*i/beep);
+  out.set(c.flipped,o+beep+gap);
+  const name=('reverse-'+c.player+'-'+c.score).replace(/[^\w-]+/g,'_')+'.wav';
+  const file=new File([wavBytes(out,sr)],name,{type:'audio/wav'});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file], title:'Reverse Challenge', text:c.player+' scored '+c.score+'!'});
+    else { const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; a.click(); }
+  }catch(e){ if(e.name!=='AbortError') showErr('Could not share: '+e.message); }
+}
+
 if(!navigator.mediaDevices || !window.MediaRecorder) showErr('This browser can\'t record audio. Open the link in Safari.');
 </script>
 </body>
