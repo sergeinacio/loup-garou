@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reverse">
+<meta name="theme-color" content="#14111f">
+<title>Reverse Challenge</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{--bg:#14111f;--card:#211c33;--txt:#f3effc;--mut:#9d94b8;--a:#ff5c8a;--b:#5ce1e6;--ok:#7ee081}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,sans-serif;
+    padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);min-height:100vh}
+  h1{font-size:26px;margin:4px 0 2px;text-align:center;letter-spacing:.5px}
+  h1 span{display:inline-block;transform:scaleX(-1)}
+  .sub{color:var(--mut);text-align:center;margin:0 0 18px;font-size:14px}
+  .card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px;transition:opacity .2s}
+  .card.off{opacity:.35;pointer-events:none}
+  .step{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--a);color:#14111f;flex:none}
+  .card.two .num{background:var(--b)}
+  .step b{font-size:17px}
+  .hint{color:var(--mut);font-size:13px;margin:-6px 0 12px}
+  button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px;color:var(--txt);background:#332b4d;width:100%}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.35}
+  .rec{background:var(--a);color:#14111f;font-size:18px;padding:18px}
+  .card.two .rec{background:var(--b)}
+  .rec.on{background:#ff3b30;color:#fff;animation:pulse 1s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,59,48,.25)}}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .big{margin-top:10px;background:linear-gradient(90deg,var(--a),var(--b));color:#14111f;font-size:18px;padding:18px}
+  .meta{color:var(--mut);font-size:12px;text-align:center;margin-top:8px;min-height:16px}
+  canvas{width:100%;height:46px;display:block;margin-top:10px;border-radius:8px;background:#1a1629}
+  .reset{background:transparent;color:var(--mut);font-weight:500;margin-top:4px}
+  .err{color:#ff8a8a;text-align:center;font-size:14px;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>Reverse <span>Challenge</span></h1>
+<p class="sub">Say it · flip it · copy it · flip it back</p>
+
+<div id="err" class="err"></div>
+
+<div class="card one" id="c1">
+  <div class="step"><div class="num">1</div><b>Record a phrase</b></div>
+  <p class="hint">Say something short — a name, a few words.</p>
+  <button class="rec" id="rec1">● Record</button>
+  <canvas id="w1"></canvas>
+  <div class="row">
+    <button id="p1" disabled>▶ Normal</button>
+    <button id="p1r" disabled>◀ Reversed</button>
+  </div>
+  <div class="meta" id="m1"></div>
+</div>
+
+<div class="card two off" id="c2">
+  <div class="step"><div class="num">2</div><b>Imitate the reversed sound</b></div>
+  <p class="hint">Listen to "Reversed" a few times, then try to say exactly that.</p>
+  <button class="rec" id="rec2">● Record attempt</button>
+  <canvas id="w2"></canvas>
+  <div class="row">
+    <button id="p2" disabled>▶ My attempt</button>
+    <button id="p1r2" disabled>◀ Target</button>
+  </div>
+  <button class="big" id="p2r" disabled>🔄 Flip it back!</button>
+  <div class="meta" id="m2"></div>
+</div>
+
+<button class="reset" id="reset">↺ Start over</button>
+<button class="reset" id="retry" style="display:none">↻ New attempt (keep phrase)</button>
+
+<script>
+const $ = id => document.getElementById(id);
+let ctx, stream, recorder, chunks = [], recording = null;
+const bufs = {orig:null, origRev:null, att:null, attRev:null};
+const urls = {};
+let player = new Audio(); player.playsInline = true;
+
+function ensureCtx(){
+  if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state==='suspended') ctx.resume();
+}
+async function getStream(){
+  if(stream && stream.active) return stream;
+  stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+  return stream;
+}
+function pickMime(){
+  const c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'];
+  for(const m of c) if(window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+function reverseBuf(b){
+  const r = ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);
+  for(let c=0;c<b.numberOfChannels;c++){ const s=b.getChannelData(c), d=r.getChannelData(c);
+    for(let i=0,n=s.length;i<n;i++) d[i]=s[n-1-i]; }
+  return r;
+}
+// trim leading/trailing silence so reversal lines up nicely
+function trim(b){
+  const d=b.getChannelData(0), th=0.02; let s=0,e=d.length-1;
+  while(s<e && Math.abs(d[s])<th) s++;
+  while(e>s && Math.abs(d[e])<th) e--;
+  const pad=Math.floor(b.sampleRate*0.08); s=Math.max(0,s-pad); e=Math.min(d.length-1,e+pad);
+  if(e-s < b.sampleRate*0.1) return b;
+  const out=ctx.createBuffer(b.numberOfChannels,e-s+1,b.sampleRate);
+  for(let c=0;c<b.numberOfChannels;c++) out.getChannelData(c).set(b.getChannelData(c).subarray(s,e+1));
+  return out;
+}
+// WAV via <audio> so it plays even with the iPhone silent switch on
+function toWavUrl(b){
+  const ch=b.getChannelData(0), n=ch.length, sr=b.sampleRate;
+  const buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){let s=Math.max(-1,Math.min(1,ch[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+}
+function setBuf(key,b){ if(urls[key]) URL.revokeObjectURL(urls[key]); bufs[key]=b; urls[key]=b?toWavUrl(b):null; }
+function play(key){
+  if(!urls[key]) return;
+  player.pause(); player = new Audio(urls[key]); player.playsInline = true; player.play().catch(e=>showErr(e.message));
+}
+function draw(canvas,b){
+  const dpr=devicePixelRatio||1, W=canvas.width=canvas.clientWidth*dpr, H=canvas.height=canvas.clientHeight*dpr;
+  const g=canvas.getContext('2d'); g.clearRect(0,0,W,H); if(!b) return;
+  const d=b.getChannelData(0), step=Math.max(1,Math.floor(d.length/W));
+  g.fillStyle=canvas.id==='w1'?'#ff5c8a':'#5ce1e6';
+  for(let x=0;x<W;x++){let m=0;for(let i=x*step;i<(x+1)*step&&i<d.length;i++)m=Math.max(m,Math.abs(d[i]));
+    const h=Math.max(1,m*H*0.95); g.fillRect(x,(H-h)/2,1,h);}
+}
+function showErr(m){ $('err').textContent=m||''; }
+
+async function toggleRec(which){
+  showErr(''); ensureCtx(); player.pause();
+  const btn=$(which===1?'rec1':'rec2');
+  if(recording===which){ recorder.stop(); return; }
+  if(recording) return;
+  try{ await getStream(); }catch(e){ showErr('Microphone access denied. Allow it in Safari settings (aA → Website Settings → Microphone).'); return; }
+  const mime=pickMime(); chunks=[];
+  recorder = new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
+  recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  recorder.onstop=async()=>{
+    recording=null; btn.classList.remove('on'); btn.textContent=which===1?'● Re-record':'● Re-record attempt';
+    try{
+      const ab=await new Blob(chunks,{type:recorder.mimeType||mime}).arrayBuffer();
+      const raw=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej); if(p&&p.catch)p.catch(rej);});
+      const b=trim(raw);
+      if(which===1){ setBuf('orig',b); setBuf('origRev',reverseBuf(b)); draw($('w1'),b); setBuf('att',null); setBuf('attRev',null); draw($('w2'),null); }
+      else { setBuf('att',b); setBuf('attRev',reverseBuf(b)); draw($('w2'),b); }
+      $(which===1?'m1':'m2').textContent=b.duration.toFixed(1)+' s';
+      update();
+      if(which===1) play('origRev'); else play('attRev');
+    }catch(e){ showErr('Could not process the recording — try again.'); }
+  };
+  recorder.start(); recording=which; btn.classList.add('on'); btn.textContent='■ Stop';
+}
+function update(){
+  const o=!!bufs.orig, a=!!bufs.att;
+  $('p1').disabled=$('p1r').disabled=!o; $('p1r2').disabled=!o;
+  $('c2').classList.toggle('off',!o);
+  $('p2').disabled=$('p2r').disabled=!a;
+  $('retry').style.display=a?'block':'none';
+  if(!a) $('rec2').textContent='● Record attempt';
+  if(!o) $('rec1').textContent='● Record';
+}
+$('rec1').onclick=()=>toggleRec(1);
+$('rec2').onclick=()=>toggleRec(2);
+$('p1').onclick=()=>play('orig');
+$('p1r').onclick=()=>play('origRev');
+$('p1r2').onclick=()=>play('origRev');
+$('p2').onclick=()=>play('att');
+$('p2r').onclick=()=>play('attRev');
+$('retry').onclick=()=>{ setBuf('att',null); setBuf('attRev',null); draw($('w2'),null); $('m2').textContent=''; update(); };
+$('reset').onclick=()=>{ for(const k in bufs) setBuf(k,null); draw($('w1'),null); draw($('w2'),null); $('m1').textContent=$('m2').textContent=''; update(); };
+if(!navigator.mediaDevices || !window.MediaRecorder) showErr('This browser can\'t record audio. Open the link in Safari.');
+</script>
+</body>
+</html>
